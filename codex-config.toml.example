@@ -1,0 +1,4 @@
+[mcp_servers.arknights]
+command = 'C:\path\to\arknights-mcp\.venv\Scripts\python.exe'
+args = ['-I', 'C:\path\to\arknights-mcp\arknights_mcp.py', '--game', 'C:\path\to\Arknights.exe']
+# 在确认本地使用获授权且满足权限条件后，可在 args 末尾加 '--enable-input'。

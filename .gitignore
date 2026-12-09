@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env*
+*.log
+debug/
+logs/
+*.jpg
+*.png
+*.zip
+config.toml
