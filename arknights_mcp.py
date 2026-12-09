@@ -211,7 +211,7 @@ def make_server(game, enable_input=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--game", type=Path, required=True, help="Arknights.exe 的绝对路径")
     parser.add_argument("--enable-input", action="store_true", help="显式允许游戏窗口点击和拖动")
     args = parser.parse_args()

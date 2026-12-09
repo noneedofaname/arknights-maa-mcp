@@ -1,5 +1,8 @@
 """Safety checks with synthetic frames, not a running game."""
 import asyncio
+import contextlib
+import io
+import sys
 import re
 import unittest
 from pathlib import Path
@@ -87,6 +90,17 @@ class TestGuards(unittest.TestCase):
         with self.assertRaisesRegex(Exception, "时长"):
             self.run_tool("swipe", args)
         self.driver.post_swipe.assert_not_called()
+
+
+class TestCLI(unittest.TestCase):
+    def test_input_flag_must_be_explicit(self):
+        args = ["arknights_mcp.py", "--game", "Arknights.exe", "--enable-in"]
+        error = io.StringIO()
+        with patch.object(sys, "argv", args), contextlib.redirect_stderr(error):
+            with self.assertRaises(SystemExit) as exc:
+                m.main()
+        self.assertEqual(exc.exception.code, 2)
+        self.assertIn("unrecognized arguments: --enable-in", error.getvalue())
 
 
 if __name__ == "__main__":
