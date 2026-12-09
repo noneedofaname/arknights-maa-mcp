@@ -1,44 +1,74 @@
-# 基于 MAA 改造的明日方舟 MCP
+<div align="center">
 
-让支持 MCP 的 AI 客户端看见 Windows 版《明日方舟》的游戏窗口，在获得授权后，对截图上的位置发出点击或拖动。默认只有读图权限。你可以先问一句：「只看当前界面，告诉我在哪一页，不要点击。」
+# Arknights-MCP
 
-这是一个社区实验项目。截图和输入来自 [MaaFramework](https://github.com/MaaXYZ/MaaFramework)，本仓库提供 MCP 接口、窗口校验和输入限制。没有接入 MAA 的自动作战、公招识别或任务流程，也不是鹰角或 MAA 的官方项目。
+**基于 MAA 改造的明日方舟 MCP：为 AI 提供一个轻量的 Windows 读图与输入接口**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![MCP](https://img.shields.io/badge/Protocol-MCP%20(stdio)-2ea44f.svg)](https://modelcontextprotocol.io/)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Python%203.12-0078d4.svg)](https://www.python.org/)
+
+</div>
+
+## 为什么做这个项目？
+
+从让 AI 玩《杀戮尖塔》开始，我们想试试：如果模型能看见《明日方舟》的当前界面，它能不能读懂局势、解释自己的选择，再决定下一步？这个项目把窗口截图、点击和拖动做成几项简单的 MCP 工具，让你把精力放在策略和交互上，不必先写一整套固定脚本。
+
+第一次用，建议先问一句：
+
+> 只看当前界面，告诉我在哪一页，不要点击。
+
+截图和输入由 [MaaFramework](https://github.com/MaaXYZ/MaaFramework) 提供；本仓库实现 MCP 接入、窗口校验与输入限制。不包含 MAA 的自动作战、公招识别或日常任务流程。这是独立的社区实验，不是鹰角或 MAA 官方项目。
 
 ## 安装与接入
 
-需要 Windows、Python 3.12、原生 PC 客户端，以及支持本地 stdio MCP 的客户端。在仓库目录打开 PowerShell：
+需要 Windows、Python 3.12、原生 PC 客户端和支持本地 stdio 的 MCP 客户端。在仓库目录打开 PowerShell：
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-以 Codex 为例：把 [配置示例](codex-config.toml.example) 合并到自己的 `config.toml`，替换 Python、脚本和 `Arknights.exe` 的三个绝对路径。不要覆盖已有配置。重载客户端，打开游戏并保持窗口没有最小化。其他 MCP 客户端使用同样的命令和参数即可。
+以 Codex 为例，把下面这段合并到自己的 `config.toml`，换掉三个绝对路径，不要覆盖已有配置。也可用仓库里的[配置模板](codex-config.toml.example)。
 
-先调用 `status`，确认连接的是预期窗口，再调用 `screenshot`。默认没有点击/拖动工具。只有你确认使用已获授权，并希望开放输入时，才在启动参数末尾添加 `--enable-input` 并重启 MCP。**不要以管理员身份运行 MCP 或 AI 客户端。** 若游戏以更高权限运行，公开版只尝试读图，不会提权去操控游戏。
+```toml
+[mcp_servers.arknights]
+command = "D:/path/to/arknights-maa-mcp/.venv/Scripts/python.exe"
+args = [
+  "-I",
+  "D:/path/to/arknights-maa-mcp/arknights_mcp.py",
+  "--game",
+  "D:/path/to/Arknights/Arknights.exe"
+]
+```
 
-## 五分钟上手
+打开游戏，保持窗口未最小化，重载 MCP 客户端。先调用 `status` 看窗口是否可用，再用 `screenshot` 读图。其他支持本地 stdio 的客户端可以用同样的命令和参数。
 
-| 工具 | 做什么 |
-| --- | --- |
-| `status` | 查看目标窗口是否可用、尺寸，以及输入是否就绪。 |
-| `screenshot` | 读取游戏画面，返回截图尺寸和 `frame_id`。 |
-| `click`（选用） | 点击截图中的一个位置，返回新画面。 |
-| `swipe`（选用） | 在同一游戏窗口拖动，返回新画面。 |
+默认是只读模式。确认已获授权并希望开放输入时，在 `args` 末尾加上 `--enable-input`，然后重启 MCP。若 `status` 显示 `input_ready: false`，先检查游戏和 MCP 的权限是否一致。**游戏以更高权限运行时，本工具不提权，继续用只读模式即可。** 无需关闭 UAC 或以管理员身份启动 AI 客户端。
 
-坐标以 MCP 回传的截图为准，左上角是 `(0, 0)`，不是桌面坐标。截图编号 30 秒有效，每次只可用于一笔输入。窗口移动期间尺寸变化、重新启动游戏、切换页面或截图过期时，先重新截图。若工具说输入已发出、但没读到结果，**先看画面再决定，不要直接重发**。
+## 读图和操作
 
-游戏启动时若提示权限不匹配，不要关闭 UAC，也不要以管理员身份重启 AI。游戏要求更高权限时，把这个版本当作只读工具。
+| 工具 | 用途 |
+| :--- | :--- |
+| `status` | 查看游戏窗口、尺寸和输入是否就绪。 |
+| `screenshot` | 读取当前画面，返回截图、尺寸和 `frame_id`。 |
+| `click`（可选） | 点击截图上的一点，返回操作后的新画面。 |
+| `swipe`（可选） | 在游戏窗口内拖动，返回操作后的新画面。 |
 
-## 权限和隐私
+坐标以返回的截图为准，左上角是 `(0, 0)`，不是桌面坐标。截图编号 30 秒有效，只能用于一笔输入。切页、改窗口尺寸或重启游戏后请重新截图。编号能限制旧帧重用，但不知道游戏画面有没有突变；若输入结果不明，先看新画面，不要重复发送。
 
-- 仅用本机 stdio，不提供 HTTP 服务。只匹配启动时指定的 `Arknights.exe` 路径及可见游戏窗口；工具不接受其他进程、窗口句柄、脚本或文件路径。
-- 输入默认关闭，启用后仍会复核目标进程、窗口尺寸和权限。截图编号防止重复使用旧帧，但无法判断画面上的按钮是否刚刚改变；涉及资源或进度时，请先确认。
-- MCP 会把图像返回给调用客户端。如果该客户端使用云端模型，图像可能离开本机；先检查客户端的设置。项目不附账号截图、游戏素材或可执行依赖。
-- 请遵守[《明日方舟》游戏使用许可及服务协议](https://user.hypergryph.com/protocol/plain/ak/service)。开源许可证不授予游戏端自动化权限。
+## 权限与隐私
+
+MCP 走本机 stdio，不监听 HTTP。它只匹配启动时指定的游戏路径和窗口，不接收任意窗口句柄或脚本。截图会返回给调用客户端；如果客户端连接云端模型，画面仍可能离开本机。
+
+请遵守[《明日方舟》游戏使用许可及服务协议](https://user.hypergryph.com/protocol/plain/ak/service)。仓库开源不代表游戏运营方授权自动化，也不保证使用不会影响账号。项目不分发游戏素材、账号截图或第三方二进制。
 
 ## 测试与来源
 
-运行 `.\.venv\Scripts\python.exe -m unittest -v test_arknights_mcp` 验证只读模式、坐标范围、截图过期、重复输入、权限和窗口变更等限制。测试不点击实际游戏。公开版本身不带开发版曾使用的 UAC 输入助手。
+```powershell
+.\.venv\Scripts\python.exe -m unittest -v test_arknights_mcp
+```
 
-源码以 [MIT](LICENSE) 发布；依赖和参考来源见 [第三方声明](THIRD_PARTY_NOTICES.md)。
+测试覆盖默认只读、坐标越界、截图过期、重复输入、权限和窗口变化。测试使用模拟画面，不点击实际游戏。公开版不带管理员输入助手。
+
+项目自写部分以 [MIT](LICENSE) 发布；MaaFramework、MAA 与其他依赖的角色和许可证见[第三方声明](THIRD_PARTY_NOTICES.md)。
